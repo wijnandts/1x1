@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Einmaleins Adventure</title>
+<style>
+  :root { font-family: "Segoe UI", "Comic Sans MS", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(150deg, #312e81, #6d28d9, #db2777, #f59e0b);
+    background-size: 300% 300%;
+    animation: bgShift 12s ease infinite;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 16px; color: #fff;
+    overflow-x: hidden;
+  }
+  @keyframes bgShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  .mascot { text-align:center; font-size:2.6rem; margin-bottom:2px; animation: bounce 2s ease infinite; display:inline-block; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .card {
+    width: 100%; max-width: 520px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.35), 0 0 0 6px rgba(255,255,255,.06);
+    animation: cardIn .5s ease;
+  }
+  @keyframes cardIn { from { opacity:0; transform:translateY(14px) scale(.98);} to { opacity:1; transform:none;} }
+  h1 { font-size: 1.5rem; text-align: center; margin-bottom: 4px; }
+  .subtitle { text-align: center; opacity: .85; font-size: .9rem; margin-bottom: 14px; }
+  .hud {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: .9rem; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .badge {
+    background: rgba(0,0,0,.28); border-radius: 999px;
+    padding: 5px 12px; font-weight: 600; white-space: nowrap;
+  }
+  .bar { height: 10px; background: rgba(0,0,0,.28); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg,#fbbf24,#f97316); width: 0%; transition: width .3s; }
+  .question { text-align: center; font-size: 3rem; font-weight: 800; margin: 10px 0 20px; letter-spacing: 2px; text-shadow: 0 3px 10px rgba(0,0,0,.35); animation: qIn .35s ease; }
+  @keyframes qIn { from { opacity:0; transform:scale(.85);} to { opacity:1; transform:scale(1);} }
+  .feedback { text-align: center; min-height: 28px; font-size: 1.15rem; font-weight: 700; margin-top: 14px; text-shadow: 0 2px 6px rgba(0,0,0,.4); animation: fbIn .3s ease; }
+  @keyframes fbIn { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none;} }
+  .confetti { position: fixed; top: -14px; font-size: 1.3rem; pointer-events: none; z-index: 99; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity:.7; } }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button.answer {
+    font-size: 1.4rem; font-weight: 700; padding: 16px;
+    border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(145deg,#fff,#e0e7ff); color: #1e3a8a;
+    transition: transform .12s, box-shadow .2s, background .2s;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  button.answer:hover:not(:disabled) { transform: scale(1.05) translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+  button.answer:disabled { cursor: default; }
+  button.answer.correct { background: linear-gradient(145deg,#4ade80,#16a34a); color: #fff; animation: pop .4s ease; }
+  button.answer.wrong { background: linear-gradient(145deg,#f87171,#dc2626); color: #fff; animation: shake .4s ease; }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill,minmax(70px,1fr)); gap: 10px; }
+  button.level {
+    padding: 14px 4px; border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(145deg,#fff,#e0e7ff); color: #1e3a8a; font-weight: 800;
+    display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: .95rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    transition: transform .12s, box-shadow .2s;
+  }
+  button.level .stars { font-size: .8rem; letter-spacing: 1px; }
+  button.level.locked { background: rgba(0,0,0,.35); color: rgba(255,255,255,.5); cursor: not-allowed; box-shadow:none; }
+  button.level:not(.locked):hover { transform: scale(1.07) translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+  .big-btn {
+    display: block; width: 100%; margin-top: 14px;
+    padding: 14px; font-size: 1.1rem; font-weight: 700;
+    border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(145deg,#fde047,#f59e0b); color: #78350f;
+    box-shadow: 0 5px 15px rgba(245,158,11,.45);
+    transition: transform .12s, filter .2s;
+  }
+  .big-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .stars-earned { text-align:center; font-size: 1.6rem; margin: 10px 0; }
+  .hidden { display: none; }
+  .legend { font-size: .8rem; opacity: .8; margin-top: 10px; text-align: center; }
+  .hs-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .hs-row {
+    display: grid; grid-template-columns: 36px 1fr auto auto; gap: 8px; align-items: center;
+    background: rgba(0,0,0,.28); border-radius: 12px; padding: 10px 12px; font-size: .95rem;
+  }
+  .hs-row .rank { font-weight: 800; opacity: .8; }
+  .hs-row .name { font-weight: 700; }
+  .hs-row .score { font-weight: 800; color: #fbbf24; }
+  .hs-row .stars { letter-spacing: 1px; font-size: .85rem; }
+  .hs-total {
+    margin-top: 14px; text-align: center; font-weight: 700;
+    background: rgba(0,0,0,.28); border-radius: 999px; padding: 8px 14px; font-size: .95rem;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ============ START / LEVELAUSWAHL ============ -->
+  <div id="screen-levels">
+    <h1><span class="mascot">🦊</span><br>Einmaleins Adventure</h1>
+    <p class="subtitle">Schalte alle 12 Level frei und sammle Sterne!</p>
+    <div id="levelGrid" class="levels"></div>
+    <button id="highscoreBtn" class="big-btn" style="background:rgba(0,0,0,.3);color:#fff;">🏆 Highscores anzeigen</button>
+    <button id="resetBtn" class="big-btn" style="background:rgba(0,0,0,.3);color:#fff;font-size:.85rem;">Fortschritt zurücksetzen</button>
+  </div>
+
+  <!-- ============ HIGHSCORES ============ -->
+  <div id="screen-highscores" class="hidden">
+    <h1>🏆 Highscores</h1>
+    <p class="subtitle">Deine besten Ergebnisse pro Level</p>
+    <div class="hs-list" id="hsList"></div>
+    <div class="hs-total" id="hsTotal"></div>
+    <button id="backBtn" class="big-btn">Zurück zum Hauptmenü</button>
+  </div>
+
+  <!-- ============ SPIEL ============ -->
+  <div id="screen-game" class="hidden">
+    <div class="hud">
+      <span class="badge" id="hudLevel">Level 1</span>
+      <span class="badge" id="hudScore">⭐ 0</span>
+      <span class="badge" id="hudLives">❤️❤️❤️</span>
+      <span class="badge" id="hudStreak">🔥 0</span>
+    </div>
+    <div class="bar"><div id="progressBar"></div></div>
+    <div class="question" id="question">7 × 8 = ?</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <!-- ============ ERGEBNIS ============ -->
+  <div id="screen-result" class="hidden">
+    <h1 id="resultTitle"><span class="mascot">🏅</span><br>Level geschafft! 🎉</h1>
+    <div class="stars-earned" id="resultStars"></div>
+    <p class="subtitle" id="resultInfo"></p>
+    <button id="nextBtn" class="big-btn">Weiter</button>
+    <button id="menuBtn" class="big-btn" style="background:rgba(0,0,0,.3);color:#fff;">Zum Hauptmenü</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Level-Definitionen ----------
+  const LEVELS = [
+    { name: "1er & 2er", tables: [1, 2] },
+    { name: "5er & 10er", tables: [5, 10] },
+    { name: "3er & 4er", tables: [3, 4] },
+    { name: "6er", tables: [6] },
+    { name: "7er", tables: [7] },
+    { name: "8er", tables: [8] },
+    { name: "9er", tables: [9] },
+    { name: "Leichte Reihen (2–5)", tables: [2, 3, 4, 5] },
+    { name: "Schwere Reihen (6–9)", tables: [6, 7, 8, 9] },
+    { name: "Alle Reihen (1–10)", tables: [1,2,3,4,5,6,7,8,9,10] },
+    { name: "Profi", tables: [1,2,3,4,5,6,7,8,9,10], timed: true },   // 8 Sek. pro Aufgabe
+    { name: "Meister", tables: [1,2,3,4,5,6,7,8,9,10], timed: true, lives: 1 } // nur 1 Leben, 5 Sek.
+  ];
+  const QUESTIONS_PER_LEVEL = 10;
+
+  // ---------- Speicher (localStorage mit Fallback) ----------
+  let progress = new Array(LEVELS.length).fill(-1); // -1 = gesperrt? 0 genutzt, sonst Sterne 0-3
+  progress[0] = 0;
+  let highscores = new Array(LEVELS.length).fill(0); // beste Punktezahl pro Level
+  let store = null;
+  try {
+    const t = "__eis_test__";
+    localStorage.setItem(t, "1"); localStorage.removeItem(t);
+    store = localStorage;
+  } catch (e) { store = null; }
+  function loadProgress() {
+    if (store) {
+      try {
+        const raw = JSON.parse(store.getItem("einmaleins-progress") || "null");
+        if (Array.isArray(raw) && raw.length === LEVELS.length) progress = raw;
+      } catch (e) {}
+    }
+    if (progress[0] < 0) progress[0] = 0;
+    if (store) {
+      try {
+        const rawHs = JSON.parse(store.getItem("einmaleins-highscores") || "null");
+        if (Array.isArray(rawHs) && rawHs.length === LEVELS.length) highscores = rawHs;
+      } catch (e) {}
+    }
+  }
+  function saveProgress() {
+    if (store) {
+      try {
+        store.setItem("einmaleins-progress", JSON.stringify(progress));
+        store.setItem("einmaleins-highscores", JSON.stringify(highscores));
+      } catch (e) {}
+    }
+  }
+  function isUnlocked(i) { return i === 0 || progress[i - 1] >= 1; }
+
+  // ---------- DOM ----------
+  const $ = function (id) { return document.getElementById(id); };
+  const screens = { levels: $("screen-levels"), game: $("screen-game"), result: $("screen-result"), highscores: $("screen-highscores") };
+  function show(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].classList.toggle("hidden", k !== name); });
+  }
+
+  // ---------- Levelauswahl ----------
+  function renderLevels() {
+    const grid = $("levelGrid");
+    grid.innerHTML = "";
+    LEVELS.forEach(function (lvl, i) {
+      const btn = document.createElement("button");
+      btn.className = "level" + (isUnlocked(i) ? "" : " locked");
+      let stars = "";
+      if (progress[i] >= 0) stars = '<span class="stars">' + "⭐".repeat(progress[i]) + "☆".repeat(3 - progress[i]) + "</span>";
+      else stars = '<span class="stars">' + (isUnlocked(i) ? "☆☆☆" : "🔒") + "</span>";
+      btn.innerHTML = "<span>" + (i + 1) + ". " + lvl.name + "</span>" + stars;
+      if (isUnlocked(i)) btn.addEventListener("click", function () { startLevel(i); });
+      grid.appendChild(btn);
+    });
+  }
+
+  // ---------- Spiellogik ----------
+  let current = null; // {levelIndex, qIndex, score, lives, streak, mistakes, questions[]}
+
+  function makeQuestions(levelIdx) {
+    const lvl = LEVELS[levelIdx];
+    const qs = [], used = {};
+    while (qs.length < QUESTIONS_PER_LEVEL) {
+      const t = lvl.tables[Math.floor(Math.random() * lvl.tables.length)];
+      const b = 1 + Math.floor(Math.random() * 10);
+      const key = t + "x" + b;
+      if (used[key]) continue;
+      used[key] = true;
+      const correct = t * b;
+      // 4 Antwortoptionen, plausible Fehlannahmen in der Nähe
+      const opts = {};
+      opts[correct] = true;
+      while (Object.keys(opts).length < 4) {
+        const delta = [-10, -9, -3, -2, -1, 1, 2, 3, 9, 10][Math.floor(Math.random() * 10)];
+        const off = correct + delta;
+        if (off > 0 && off <= 110) opts[off] = true;
+      }
+      // Aufgabe manchmal gedreht stellen (z. B. 4 × 9 statt 9 × 4) für mehr Abwechslung
+      const flip = Math.random() < 0.5;
+      qs.push({ a: flip ? b : t, b: flip ? t : b, correct: correct, options: shuffle(Object.keys(opts).map(Number)) });
+    }
+    return qs;
+  }
+  function shuffle(arr) {    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function startLevel(i) {
+    current = {
+      levelIndex: i, qIndex: 0, score: 0, streak: 0, mistakes: 0,
+      lives: LEVELS[i].lives || 3,
+      questions: makeQuestions(i)
+    };
+    show("game");
+    renderQuestion();
+  }
+
+  // ---------- Konfetti & Motivation ----------
+  const CHEERS = ["Genau richtig! 🎉", "Super gemacht! ⭐", "Wow, schnell! 🚀", "Klasse! Weiter so! 💪", "Du bist ein Rechenprofi! 🧠", "Volltreffer! 🎯", "Toll! 🥳"];
+  const CONSOLATION = ["Kein Problem, weiter geht's! 💪", "Fast! Nächste klappt's! 😊", "Bleib dran, du schaffst das! 🌟", "Übung macht den Meister! 🔑"];
+  const CONFETTI_EMOJIS = ["🎉","⭐","✨","🎊","🌟","💫"];
+  function confetti(n) {
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.textContent = CONFETTI_EMOJIS[Math.floor(Math.random() * CONFETTI_EMOJIS.length)];
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+      document.body.appendChild(c);
+      setTimeout(function () { c.remove(); }, 3200);
+    }
+  }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  let timer = null, timeLeft = 0;
+  function renderQuestion() {
+    if (!current) return;
+    if (current.qIndex >= QUESTIONS_PER_LEVEL || current.lives <= 0) { endLevel(); return; }
+    const q = current.questions[current.qIndex];
+    $("hudLevel").textContent = "Level " + (current.levelIndex + 1) + ": " + LEVELS[current.levelIndex].name;
+    $("hudScore").textContent = "⭐ " + current.score;
+    $("hudLives").textContent = "❤️".repeat(current.lives) || "—";
+    $("hudStreak").textContent = "🔥 " + current.streak;
+    $("progressBar").style.width = (current.qIndex / QUESTIONS_PER_LEVEL * 100) + "%";
+    $("question").textContent = q.a + " × " + q.b + " = ?";
+    $("feedback").textContent = "";
+    const box = $("answers");
+    box.innerHTML = "";
+    q.options.forEach(function (opt) {
+      const b = document.createElement("button");
+      b.className = "answer";
+      b.textContent = opt;
+      b.addEventListener("click", function () { answer(opt, b); });
+      box.appendChild(b);
+    });
+    // Zeitlimit bei Profi-/Meister-Level
+    clearInterval(timer);
+    const lvl = LEVELS[current.levelIndex];
+    if (lvl.timed) {
+      timeLeft = lvl.lives === 1 ? 5 : 8;
+      $("hudLevel").textContent += " ⏱ " + timeLeft;
+      timer = setInterval(function () {
+        timeLeft--;
+        $("hudLevel").textContent = "Level " + (current.levelIndex + 1) + ": " + lvl.name + " ⏱ " + timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          answer(-1, null); // Zeit abgelaufen = falsch
+        }
+      }, 1000);
+    }
+  }
+
+  function answer(opt, btn) {
+    clearInterval(timer);
+    if (!current) return;
+    const q = current.questions[current.qIndex];
+    const buttons = document.querySelectorAll("#answers button");
+    buttons.forEach(function (b) { b.disabled = true; if (Number(b.textContent) === q.correct) b.classList.add("correct"); });
+    const fb = $("feedback");
+    if (opt === q.correct) {
+      current.streak++;
+      const bonus = current.streak >= 3 ? 2 : 1;
+      current.score += bonus;
+      fb.textContent = pick(CHEERS) + (bonus === 2 ? " Serie-Bonus! 🔥" : "");
+      confetti(current.streak >= 3 ? 14 : 6);
+    } else {
+      if (btn) btn.classList.add("wrong");
+      current.streak = 0;
+      current.mistakes++;
+      current.lives--;
+      fb.textContent = q.a + " × " + q.b + " = " + q.correct + ". " + pick(CONSOLATION);
+    }
+    current.qIndex++;
+    $("progressBar").style.width = (current.qIndex / QUESTIONS_PER_LEVEL * 100) + "%";
+    setTimeout(function () {
+      if (current.lives <= 0) endLevel();
+      else renderQuestion();
+    }, opt === q.correct ? 500 : 1200);
+  }
+
+  function endLevel() {
+    clearInterval(timer);
+    const lvlIdx = current.levelIndex;
+    const solved = current.lives > 0;
+    if (solved) confetti(30);
+    let stars = 0;
+    if (solved) {
+      stars = current.mistakes === 0 ? 3 : current.mistakes <= 2 ? 2 : 1;
+    }
+    if (stars > progress[lvlIdx]) { progress[lvlIdx] = stars; }
+    if (current.score > highscores[lvlIdx]) highscores[lvlIdx] = current.score;
+    saveProgress();
+    $("resultTitle").innerHTML = '<span class="mascot">' + (solved ? "🏆" : "🦊") + '</span><br>' +
+      (solved ? "Level " + (lvlIdx + 1) + " geschafft! 🎉" : "Verloren 😅 Nochmal probieren!");
+    $("resultStars").textContent = solved ? "⭐".repeat(stars) + "☆".repeat(3 - stars) : "";
+    $("resultInfo").textContent = solved
+      ? "Punkte: " + current.score + (stars === 3 ? " – Perfekt!" : "")
+      : "Du hast alle Leben verloren. Übung macht den Meister!";
+    const hasNext = solved && lvlIdx + 1 < LEVELS.length;
+    $("nextBtn").textContent = hasNext ? "Nächstes Level ▶" : "Nochmal spielen";
+    $("nextBtn").onclick = function () {
+      if (hasNext && isUnlocked(lvlIdx + 1)) startLevel(lvlIdx + 1);
+      else startLevel(lvlIdx);
+    };
+    current = null;
+    show("result");
+  }
+
+  // ---------- Highscores ----------
+  function renderHighscores() {
+    const list = $("hsList");
+    list.innerHTML = "";
+    let totalScore = 0, totalStars = 0, playedCount = 0;
+    LEVELS.forEach(function (lvl, i) {
+      const row = document.createElement("div");
+      row.className = "hs-row";
+      const stars = progress[i] > 0 ? progress[i] : 0;
+      totalScore += highscores[i];
+      totalStars += stars;
+      if (progress[i] >= 0) playedCount++;
+      row.innerHTML =
+        '<span class="rank">' + (i + 1) + '.</span>' +
+        '<span class="name">' + lvl.name + '</span>' +
+        '<span class="score">⭐ ' + highscores[i] + '</span>' +
+        '<span class="stars">' + (progress[i] >= 0 ? "★".repeat(stars) + "☆".repeat(3 - stars) : "🔒") + '</span>';
+      list.appendChild(row);
+    });
+    $("hsTotal").textContent = "Gesamt: " + totalScore + " Punkte · " + totalStars + " Sterne · " + playedCount + "/" + LEVELS.length + " Level gespielt";
+  }
+
+  // ---------- Buttons ----------
+  $("menuBtn").addEventListener("click", function () { renderLevels(); show("levels"); });
+  $("highscoreBtn").addEventListener("click", function () { renderHighscores(); show("highscores"); });
+  $("backBtn").addEventListener("click", function () { renderLevels(); show("levels"); });
+  $("resetBtn").addEventListener("click", function () {
+    progress = new Array(LEVELS.length).fill(-1);
+    progress[0] = 0;
+    highscores = new Array(LEVELS.length).fill(0);
+    saveProgress();
+    renderLevels();
+  });
+
+  loadProgress();
+  renderLevels();
+  show("levels");
+})();
+</script>
+</body>
+</html>
